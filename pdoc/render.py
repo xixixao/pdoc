@@ -45,6 +45,7 @@ def configure(
     search: bool = True,
     show_source: bool = True,
     template_directory: Path | None = None,
+    public_submodules: bool = False,
 ):
     """
     Configure the rendering output.
@@ -70,6 +71,8 @@ def configure(
     - `template_directory` can be used to set an additional (preferred) directory
       for templates. You can find an example in the main documentation of `pdoc`
       or in `examples/custom-template`.
+    - `public_submodules` controls whether all submodules should be imported by default
+      and whether submodules with @public in their docstring should be included in navigation.
     """
     searchpath = _default_searchpath
     if template_directory:
@@ -87,6 +90,7 @@ def configure(
     env.globals["logo_link"] = logo_link
     env.globals["footer_text"] = footer_text
     env.globals["search"] = search
+    env.globals["public_submodules"] = public_submodules
 
 
 @defuse_unsafe_reprs()

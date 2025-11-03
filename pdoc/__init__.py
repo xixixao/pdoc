@@ -541,8 +541,26 @@ def pdoc(
     Rendering options can be configured by calling `pdoc.render.configure` in advance.
     """
     all_modules: dict[str, doc.Module] = {}
+    root_module_names = set()
     for module_name in extract.walk_specs(modules):
+        # Track the root modules (top-level modules specified by the user)
+        root = module_name.split(".")[0]
+        root_module_names.add(root)
         all_modules[module_name] = doc.Module.from_name(module_name)
+
+    # Filter modules if public_submodules mode is enabled
+    public_submodules_mode = render.env.globals.get("public_submodules", False)
+    if public_submodules_mode:
+        # Keep only root modules and submodules with @public in their docstring
+        filtered_modules = {}
+        for name, module in all_modules.items():
+            # Keep if this is a root module
+            if name in root_module_names:
+                filtered_modules[name] = module
+            # Keep if this submodule has @public in its docstring
+            elif "@public" in module.docstring:
+                filtered_modules[name] = module
+        all_modules = filtered_modules
 
     for module in all_modules.values():
         out = render.html_module(module, all_modules)

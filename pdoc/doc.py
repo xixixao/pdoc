@@ -468,9 +468,19 @@ class Module(Namespace[types.ModuleType]):
     @cached_property
     def submodules(self) -> list[Module]:
         """A list of all (direct) submodules."""
+        from pdoc import render as render_module
+
+        # Check if public_submodules mode is enabled
+        public_submodules_mode = render_module.env.globals.get("public_submodules", False)
+
         include: Callable[[str], bool]
         mod_all = _safe_getattr(self.obj, "__all__", False)
-        if mod_all is not False:
+
+        if public_submodules_mode:
+            # In public_submodules mode, we import all submodules
+            def include(name: str) -> bool:
+                return True
+        elif mod_all is not False:
             mod_all_pos = {name: i for i, name in enumerate(mod_all)}
             include = mod_all_pos.__contains__
         else:
@@ -488,12 +498,18 @@ class Module(Namespace[types.ModuleType]):
                 continue
             try:
                 module = Module.from_name(mod.name)
+
+                # In public_submodules mode, filter to only include modules with @public in docstring
+                if public_submodules_mode:
+                    if "@public" not in module.docstring:
+                        continue
+
             except RuntimeError:
                 warnings.warn(f"Couldn't import {mod.name}:\n{traceback.format_exc()}")
                 continue
             submodules.append(module)
 
-        if mod_all:
+        if mod_all and not public_submodules_mode:
             submodules = sorted(submodules, key=lambda m: mod_all_pos[m.name])
 
         return submodules

@@ -120,6 +120,12 @@ renderopts.add_argument(
     help='Display "View Source" buttons.',
 )
 renderopts.add_argument(
+    "--public-submodules",
+    action=argparse.BooleanOptionalAction,
+    default=False,
+    help="Import all submodules by default, and include those with @public in their module docstring in parent module navigation.",
+)
+renderopts.add_argument(
     "-t",
     "--template-directory",
     metavar="DIR",
@@ -192,6 +198,7 @@ def cli(args: list[str] | None = None) -> None:
         search=opts.search,
         show_source=opts.show_source,
         template_directory=opts.template_directory,
+        public_submodules=opts.public_submodules,
     )
 
     if opts.output_directory:

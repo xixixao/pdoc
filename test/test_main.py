@@ -76,3 +76,53 @@ def test_patch_showwarnings(capsys, monkeypatch):
 
     warnings.warn("test", SyntaxWarning)
     assert capsys.readouterr().err.startswith("SyntaxWarning: test (")
+
+
+def test_public_submodules(tmp_path):
+    """Test that public_submodules flag imports all submodules and filters by @public."""
+    from pdoc import render
+    from pdoc.doc import Module
+
+    # Test without public_submodules flag (default behavior)
+    render.configure(public_submodules=False)
+    module = Module.from_name("test.testdata.public_submodules_test")
+    submodule_names = {m.name for m in module.submodules}
+    # Without the flag, only public_mod should be visible (no underscore, no need for @public)
+    assert "public_mod" in submodule_names
+    assert "public_no_marker" in submodule_names
+    assert "_private_mod" not in submodule_names
+
+    # Test with public_submodules flag enabled
+    # Clear caches to ensure new computation with updated flag
+    Module.from_name.cache_clear()
+    render.configure(public_submodules=True)
+    module = Module.from_name("test.testdata.public_submodules_test")
+    submodule_names = {m.name for m in module.submodules}
+    # With the flag, only submodules with @public in docstring should be included
+    assert "public_mod" in submodule_names
+    assert "public_no_marker" not in submodule_names
+    assert "_private_mod" not in submodule_names
+
+    # Reset to default for other tests
+    Module.from_name.cache_clear()
+    render.configure(public_submodules=False)
+
+
+def test_public_submodules_cli(tmp_path):
+    """Test that --public-submodules CLI flag works end-to-end."""
+    cli(
+        [
+            str(here / "testdata" / "public_submodules_test"),
+            "--public-submodules",
+            "-o",
+            str(tmp_path),
+        ]
+    )
+
+    # Check that the main module was rendered
+    assert (tmp_path / "public_submodules_test.html").exists()
+
+    # Check that only public_mod was rendered (has @public)
+    assert (tmp_path / "public_submodules_test" / "public_mod.html").exists()
+    assert not (tmp_path / "public_submodules_test" / "public_no_marker.html").exists()
+    assert not (tmp_path / "public_submodules_test" / "_private_mod.html").exists()
