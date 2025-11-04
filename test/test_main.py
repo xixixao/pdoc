@@ -78,42 +78,69 @@ def test_patch_showwarnings(capsys, monkeypatch):
     assert capsys.readouterr().err.startswith("SyntaxWarning: test (")
 
 
-def test_public_submodules(tmp_path):
-    """Test that public_submodules flag imports all submodules and filters by @public."""
+def test_import_submodules_default(tmp_path):
+    """Test that import_submodules='default' uses the original behavior."""
     from pdoc import render
     from pdoc.doc import Module
 
-    # Test without public_submodules flag (default behavior)
-    render.configure(public_submodules=False)
+    render.configure(import_submodules="default")
     module = Module.from_name("test.testdata.public_submodules_test")
     submodule_names = {m.name for m in module.submodules}
-    # Without the flag, only public_mod should be visible (no underscore, no need for @public)
+    # Default: includes all non-underscore submodules
     assert "public_mod" in submodule_names
     assert "public_no_marker" in submodule_names
     assert "_private_mod" not in submodule_names
 
-    # Test with public_submodules flag enabled
-    # Clear caches to ensure new computation with updated flag
+    # Reset
     Module.from_name.cache_clear()
-    render.configure(public_submodules=True)
+    render.configure(import_submodules="default")
+
+
+def test_import_submodules_tagged(tmp_path):
+    """Test that import_submodules='tagged' imports all non-underscore and filters by @public."""
+    from pdoc import render
+    from pdoc.doc import Module
+
+    render.configure(import_submodules="tagged")
+    Module.from_name.cache_clear()
     module = Module.from_name("test.testdata.public_submodules_test")
     submodule_names = {m.name for m in module.submodules}
-    # With the flag, only submodules with @public in docstring should be included
+    # Tagged: includes only submodules with @public in docstring
     assert "public_mod" in submodule_names
     assert "public_no_marker" not in submodule_names
     assert "_private_mod" not in submodule_names
 
-    # Reset to default for other tests
+    # Reset
     Module.from_name.cache_clear()
-    render.configure(public_submodules=False)
+    render.configure(import_submodules="default")
 
 
-def test_public_submodules_cli(tmp_path):
-    """Test that --public-submodules CLI flag works end-to-end."""
+def test_import_submodules_all(tmp_path):
+    """Test that import_submodules='all' imports all non-underscore submodules."""
+    from pdoc import render
+    from pdoc.doc import Module
+
+    render.configure(import_submodules="all")
+    Module.from_name.cache_clear()
+    module = Module.from_name("test.testdata.public_submodules_test")
+    submodule_names = {m.name for m in module.submodules}
+    # All: includes all non-underscore submodules without filtering
+    assert "public_mod" in submodule_names
+    assert "public_no_marker" in submodule_names
+    assert "_private_mod" not in submodule_names
+
+    # Reset
+    Module.from_name.cache_clear()
+    render.configure(import_submodules="default")
+
+
+def test_import_submodules_cli_tagged(tmp_path):
+    """Test that --import-submodules=tagged CLI flag works end-to-end."""
     cli(
         [
             str(here / "testdata" / "public_submodules_test"),
-            "--public-submodules",
+            "--import-submodules",
+            "tagged",
             "-o",
             str(tmp_path),
         ]
@@ -125,4 +152,25 @@ def test_public_submodules_cli(tmp_path):
     # Check that only public_mod was rendered (has @public)
     assert (tmp_path / "public_submodules_test" / "public_mod.html").exists()
     assert not (tmp_path / "public_submodules_test" / "public_no_marker.html").exists()
+    assert not (tmp_path / "public_submodules_test" / "_private_mod.html").exists()
+
+
+def test_import_submodules_cli_all(tmp_path):
+    """Test that --import-submodules=all CLI flag works end-to-end."""
+    cli(
+        [
+            str(here / "testdata" / "public_submodules_test"),
+            "--import-submodules",
+            "all",
+            "-o",
+            str(tmp_path),
+        ]
+    )
+
+    # Check that the main module was rendered
+    assert (tmp_path / "public_submodules_test.html").exists()
+
+    # Check that both public modules were rendered (all non-underscore)
+    assert (tmp_path / "public_submodules_test" / "public_mod.html").exists()
+    assert (tmp_path / "public_submodules_test" / "public_no_marker.html").exists()
     assert not (tmp_path / "public_submodules_test" / "_private_mod.html").exists()

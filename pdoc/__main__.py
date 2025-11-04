@@ -120,10 +120,14 @@ renderopts.add_argument(
     help='Display "View Source" buttons.',
 )
 renderopts.add_argument(
-    "--public-submodules",
-    action=argparse.BooleanOptionalAction,
-    default=False,
-    help="Import all submodules by default, and include those with @public in their module docstring in parent module navigation.",
+    "--import-submodules",
+    type=str,
+    default="default",
+    choices=("default", "tagged", "all"),
+    help="How to handle submodule discovery. "
+    "'default': use __all__ if defined, otherwise include all non-underscore submodules (current behavior); "
+    "'tagged': include all non-underscore submodules, but filter to only those with @public in their docstring; "
+    "'all': include all non-underscore submodules without filtering.",
 )
 renderopts.add_argument(
     "-t",
@@ -198,7 +202,7 @@ def cli(args: list[str] | None = None) -> None:
         search=opts.search,
         show_source=opts.show_source,
         template_directory=opts.template_directory,
-        public_submodules=opts.public_submodules,
+        import_submodules=opts.import_submodules,
     )
 
     if opts.output_directory:

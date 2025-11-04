@@ -548,17 +548,28 @@ def pdoc(
         root_module_names.add(root)
         all_modules[module_name] = doc.Module.from_name(module_name)
 
-    # Filter modules if public_submodules mode is enabled
-    public_submodules_mode = render.env.globals.get("public_submodules", False)
-    if public_submodules_mode:
+    # Filter modules based on import_submodules mode
+    import_submodules_mode = render.env.globals.get("import_submodules", "default")
+    if import_submodules_mode == "tagged":
         # Keep only root modules and submodules with @public in their docstring
         filtered_modules = {}
         for name, module in all_modules.items():
             # Keep if this is a root module
             if name in root_module_names:
                 filtered_modules[name] = module
-            # Keep if this submodule has @public in its docstring
-            elif "@public" in module.docstring:
+            # Keep if this submodule has @public in its docstring (and doesn't start with underscore)
+            elif not name.split(".")[-1].startswith("_") and "@public" in module.docstring:
+                filtered_modules[name] = module
+        all_modules = filtered_modules
+    elif import_submodules_mode == "all":
+        # Keep root modules and all non-underscore submodules
+        filtered_modules = {}
+        for name, module in all_modules.items():
+            # Keep if this is a root module
+            if name in root_module_names:
+                filtered_modules[name] = module
+            # Keep if this submodule doesn't start with underscore
+            elif not name.split(".")[-1].startswith("_"):
                 filtered_modules[name] = module
         all_modules = filtered_modules
 
