@@ -504,7 +504,7 @@ class Module(Namespace[types.ModuleType]):
             raise ValueError(f"Unknown import_submodules mode: {import_submodules_mode}")
 
         submodules: list[Module] = []
-        for mod_name, mod in extract.iter_modules2(self.obj).items():
+        for mod_name, mod in extract.iter_modules2(self.obj, import_submodules_mode).items():
             if not include(mod_name):
                 continue
             try:

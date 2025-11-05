@@ -174,3 +174,29 @@ def test_import_submodules_cli_all(tmp_path):
     assert (tmp_path / "public_submodules_test" / "public_mod.html").exists()
     assert (tmp_path / "public_submodules_test" / "public_no_marker.html").exists()
     assert not (tmp_path / "public_submodules_test" / "_private_mod.html").exists()
+
+
+def test_import_submodules_cli_all_with_parent_all(tmp_path):
+    """Test that --import-submodules=all works when parent module has __all__ defined.
+
+    This is a regression test for the issue where __all__ in the parent module
+    would prevent submodule discovery even with --import-submodules=all.
+    """
+    cli(
+        [
+            str(here / "testdata" / "public_submodules_test_with_all"),
+            "--import-submodules",
+            "all",
+            "-o",
+            str(tmp_path),
+        ]
+    )
+
+    # Check that the main module was rendered
+    assert (tmp_path / "public_submodules_test_with_all.html").exists()
+
+    # Check that both public modules were rendered (all non-underscore)
+    # even though they are NOT in the parent module's __all__
+    assert (tmp_path / "public_submodules_test_with_all" / "public_mod.html").exists()
+    assert (tmp_path / "public_submodules_test_with_all" / "public_no_marker.html").exists()
+    assert not (tmp_path / "public_submodules_test_with_all" / "_private_mod.html").exists()

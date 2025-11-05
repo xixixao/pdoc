@@ -542,14 +542,17 @@ def pdoc(
     """
     all_modules: dict[str, doc.Module] = {}
     root_module_names = set()
-    for module_name in extract.walk_specs(modules):
+
+    # Get import_submodules mode to pass to walk_specs
+    import_submodules_mode = render.env.globals.get("import_submodules", "default")
+
+    for module_name in extract.walk_specs(modules, import_submodules_mode):
         # Track the root modules (top-level modules specified by the user)
         root = module_name.split(".")[0]
         root_module_names.add(root)
         all_modules[module_name] = doc.Module.from_name(module_name)
 
     # Filter modules based on import_submodules mode
-    import_submodules_mode = render.env.globals.get("import_submodules", "default")
     if import_submodules_mode == "tagged":
         # Keep only root modules and submodules with @public in their docstring
         filtered_modules = {}
