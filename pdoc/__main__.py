@@ -125,9 +125,9 @@ renderopts.add_argument(
     default="default",
     choices=("default", "tagged", "all"),
     help="How to handle submodule discovery. "
-    "'default': use __all__ if defined, otherwise include all non-underscore submodules (current behavior); "
-    "'tagged': include all non-underscore submodules, but filter to only those with @public in their docstring; "
-    "'all': include all non-underscore submodules without filtering.",
+    "'default': use __all__ if defined, otherwise include all submodules; "
+    "'tagged': include all submodules with @public in their docstring; "
+    "'all': include all submodules.",
 )
 renderopts.add_argument(
     "-t",
