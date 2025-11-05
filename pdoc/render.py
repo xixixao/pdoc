@@ -45,7 +45,7 @@ def configure(
     search: bool = True,
     show_source: bool = True,
     template_directory: Path | None = None,
-    import_submodules: Literal["default", "tagged", "all"] = "default",
+    include_submodules: Literal["default", "tagged", "all"] = "default",
 ):
     """
     Configure the rendering output.
@@ -71,7 +71,7 @@ def configure(
     - `template_directory` can be used to set an additional (preferred) directory
       for templates. You can find an example in the main documentation of `pdoc`
       or in `examples/custom-template`.
-    - `import_submodules` controls how submodules are discovered:
+    - `include_submodules` controls how submodules are discovered:
       - "default": if __all__ is defined, include only the submodules listed in __all__
       - "tagged": include all submodules with @public in their docstring
       - "all": include all submodules
@@ -92,7 +92,7 @@ def configure(
     env.globals["logo_link"] = logo_link
     env.globals["footer_text"] = footer_text
     env.globals["search"] = search
-    env.globals["import_submodules"] = import_submodules
+    env.globals["include_submodules"] = include_submodules
 
 
 @defuse_unsafe_reprs()

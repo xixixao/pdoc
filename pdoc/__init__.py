@@ -543,17 +543,17 @@ def pdoc(
     all_modules: dict[str, doc.Module] = {}
     root_module_names = set()
 
-    # Get import_submodules mode to pass to walk_specs
-    import_submodules_mode = render.env.globals.get("import_submodules", "default")
+    # Get include_submodules mode to pass to walk_specs
+    include_submodules_mode = render.env.globals.get("include_submodules", "default")
 
-    for module_name in extract.walk_specs(modules, import_submodules_mode):
+    for module_name in extract.walk_specs(modules, include_submodules_mode):
         # Track the root modules (top-level modules specified by the user)
         root = module_name.split(".")[0]
         root_module_names.add(root)
         all_modules[module_name] = doc.Module.from_name(module_name)
 
-    # Filter modules based on import_submodules mode
-    if import_submodules_mode == "tagged":
+    # Filter modules based on include_submodules mode
+    if include_submodules_mode == "tagged":
         # Keep only root modules and submodules with @public in their docstring
         filtered_modules = {}
         for name, module in all_modules.items():
@@ -561,10 +561,13 @@ def pdoc(
             if name in root_module_names:
                 filtered_modules[name] = module
             # Keep if this submodule has @public in its docstring (and doesn't start with underscore)
-            elif not name.split(".")[-1].startswith("_") and "@public" in module.docstring:
+            elif (
+                not name.split(".")[-1].startswith("_")
+                and "@public" in module.docstring
+            ):
                 filtered_modules[name] = module
         all_modules = filtered_modules
-    elif import_submodules_mode == "all":
+    elif include_submodules_mode == "all":
         # Keep root modules and all non-underscore submodules
         filtered_modules = {}
         for name, module in all_modules.items():

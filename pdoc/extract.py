@@ -30,7 +30,9 @@ import pdoc.doc_ast
 import pdoc.docstrings
 
 
-def walk_specs(specs: Sequence[Path | str], import_submodules: str = "default") -> list[str]:
+def walk_specs(
+    specs: Sequence[Path | str], include_submodules: str = "default"
+) -> list[str]:
     """
     This function processes a list of module specifications and returns a collection of module names, including all
     submodules, that should be processed by pdoc.
@@ -43,7 +45,7 @@ def walk_specs(specs: Sequence[Path | str], import_submodules: str = "default") 
      - `./test/testdata/demo_long.py`
      - `./test/testdata/demopackage`
 
-    The import_submodules parameter controls how submodules are discovered:
+    The include_submodules parameter controls how submodules are discovered:
       - "default": Respects __all__ if present, otherwise excludes underscore modules
       - "tagged": Ignores __all__, includes all non-underscore modules (filtering by @public done later)
       - "all": Ignores __all__, includes all non-underscore modules
@@ -77,7 +79,7 @@ def walk_specs(specs: Sequence[Path | str], import_submodules: str = "default") 
                 name=modname,
                 ispkg=bool(modspec.submodule_search_locations),
             )
-            for m in walk_packages2([mod_info], import_submodules):
+            for m in walk_packages2([mod_info], include_submodules):
                 if m.name in all_modules:
                     warnings.warn(
                         f"The module specification {spec!r} adds a module named {m.name}, but a module with this name "
@@ -227,7 +229,9 @@ def load_module(module: str) -> types.ModuleType:
         raise RuntimeError(f"Error importing {module}") from e
 
 
-def iter_modules2(module: types.ModuleType, import_submodules: str = "default") -> dict[str, pkgutil.ModuleInfo]:
+def iter_modules2(
+    module: types.ModuleType, include_submodules: str = "default"
+) -> dict[str, pkgutil.ModuleInfo]:
     """
     Returns all direct child modules of a given module.
     This function is similar to `pkgutil.iter_modules`, but
@@ -237,7 +241,7 @@ def iter_modules2(module: types.ModuleType, import_submodules: str = "default") 
       2. It will try to detect submodules that are not findable with iter_modules,
          but are present in the module object.
 
-    The import_submodules parameter controls whether to respect __all__:
+    The include_submodules parameter controls whether to respect __all__:
       - "default": Respects __all__ if present, otherwise excludes underscore modules
       - "tagged": Ignores __all__, includes all non-underscore modules (filtering by @public done later)
       - "all": Ignores __all__, includes all non-underscore modules
@@ -251,13 +255,13 @@ def iter_modules2(module: types.ModuleType, import_submodules: str = "default") 
     ):
         name = submodule.name.rpartition(".")[2]
         # In "default" mode, respect __all__ if present. In "tagged" and "all" modes, ignore it.
-        if import_submodules != "default" or mod_all is None or name in mod_all:
+        if include_submodules != "default" or mod_all is None or name in mod_all:
             submodules[name] = submodule
 
     # 2023-12: PyO3 and pybind11 submodules are not detected by pkgutil
     # This is a hacky workaround to register them.
     # In "default" mode, respect __all__ if present. In other modes, check all members.
-    if import_submodules == "default":
+    if include_submodules == "default":
         members = dir(module) if mod_all is None else mod_all
     else:
         members = dir(module)
@@ -295,14 +299,14 @@ def iter_modules2(module: types.ModuleType, import_submodules: str = "default") 
 
 def walk_packages2(
     modules: Iterable[pkgutil.ModuleInfo],
-    import_submodules: str = "default",
+    include_submodules: str = "default",
 ) -> Iterator[pkgutil.ModuleInfo]:
     """
     For a given list of modules, recursively yield their names and all their submodules' names.
 
     This function is similar to `pkgutil.walk_packages`, but based on `iter_modules2`.
 
-    The import_submodules parameter is passed to iter_modules2 to control submodule discovery.
+    The include_submodules parameter is passed to iter_modules2 to control submodule discovery.
     """
     # the original walk_packages implementation has a recursion check for path, but that does not seem to be needed?
     for mod in modules:
@@ -315,8 +319,8 @@ def walk_packages2(
                 warnings.warn(f"Error loading {mod.name}:\n{traceback.format_exc()}")
                 continue
 
-            submodules = iter_modules2(module, import_submodules)
-            yield from walk_packages2(submodules.values(), import_submodules)
+            submodules = iter_modules2(module, include_submodules)
+            yield from walk_packages2(submodules.values(), include_submodules)
 
 
 def module_mtime(modulename: str) -> float | None:

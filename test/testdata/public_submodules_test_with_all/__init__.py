@@ -1,6 +1,6 @@
 """Test package with __all__ that excludes submodules.
 
-This tests the fix for the issue where --import-submodules=all
+This tests the fix for the issue where --include-submodules=all
 would not work when the parent module has __all__ defined.
 """
 

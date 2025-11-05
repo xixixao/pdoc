@@ -120,7 +120,7 @@ renderopts.add_argument(
     help='Display "View Source" buttons.',
 )
 renderopts.add_argument(
-    "--import-submodules",
+    "--include-submodules",
     type=str,
     default="default",
     choices=("default", "tagged", "all"),
@@ -202,7 +202,7 @@ def cli(args: list[str] | None = None) -> None:
         search=opts.search,
         show_source=opts.show_source,
         template_directory=opts.template_directory,
-        import_submodules=opts.import_submodules,
+        include_submodules=opts.include_submodules,
     )
 
     if opts.output_directory:

@@ -470,14 +470,16 @@ class Module(Namespace[types.ModuleType]):
         """A list of all (direct) submodules."""
         from pdoc import render as render_module
 
-        # Check the import_submodules mode
-        import_submodules_mode = render_module.env.globals.get("import_submodules", "default")
+        # Check the include_submodules mode
+        include_submodules_mode = render_module.env.globals.get(
+            "include_submodules", "default"
+        )
 
         include: Callable[[str], bool]
         mod_all = _safe_getattr(self.obj, "__all__", False)
         filter_by_public = False
 
-        if import_submodules_mode == "default":
+        if include_submodules_mode == "default":
             # Default behavior: respect __all__ if present, otherwise exclude underscore modules
             if mod_all is not False:
                 mod_all_pos = {name: i for i, name in enumerate(mod_all)}
@@ -490,21 +492,25 @@ class Module(Namespace[types.ModuleType]):
                     # entries, the upsides are 1) better performance and 2) less warnings because of import failures
                     # (think of OS-specific modules, e.g. _linux.py failing to import on Windows).
                     return not name.startswith("_")
-        elif import_submodules_mode == "tagged":
+        elif include_submodules_mode == "tagged":
             # Tagged mode: include all non-underscore, filter by @public
             def include(name: str) -> bool:
                 return not name.startswith("_")
 
             filter_by_public = True
-        elif import_submodules_mode == "all":
+        elif include_submodules_mode == "all":
             # All mode: include all non-underscore submodules
             def include(name: str) -> bool:
                 return not name.startswith("_")
         else:
-            raise ValueError(f"Unknown import_submodules mode: {import_submodules_mode}")
+            raise ValueError(
+                f"Unknown include_submodules mode: {include_submodules_mode}"
+            )
 
         submodules: list[Module] = []
-        for mod_name, mod in extract.iter_modules2(self.obj, import_submodules_mode).items():
+        for mod_name, mod in extract.iter_modules2(
+            self.obj, include_submodules_mode
+        ).items():
             if not include(mod_name):
                 continue
             try:
@@ -521,7 +527,7 @@ class Module(Namespace[types.ModuleType]):
             submodules.append(module)
 
         # Preserve __all__ ordering in default mode
-        if mod_all and import_submodules_mode == "default":
+        if mod_all and include_submodules_mode == "default":
             submodules = sorted(submodules, key=lambda m: mod_all_pos[m.name])
 
         return submodules
